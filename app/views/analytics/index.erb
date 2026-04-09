@@ -1,0 +1,565 @@
+<style>
+  :root {
+    --bg: #f7f8fc;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #dbe1ea;
+    --brand: #1d4ed8;
+    --brand-soft: rgba(29, 78, 216, 0.1);
+    --green: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
+    --violet: #7c3aed;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at top left, rgba(29, 78, 216, 0.08), transparent 25%),
+      radial-gradient(circle at bottom right, rgba(124, 58, 237, 0.08), transparent 28%),
+      var(--bg);
+  }
+
+  .dashboard {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 2rem 1rem 3rem;
+  }
+
+  .header,
+  .toolbar,
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .header {
+    margin-bottom: 1rem;
+  }
+
+  .header h1,
+  .section-title {
+    margin: 0;
+  }
+
+  .header p,
+  .section-subtitle {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .header a,
+  .export-link {
+    color: var(--brand);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .header a:hover,
+  .export-link:hover {
+    text-decoration: underline;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
+    padding: 1.1rem;
+  }
+
+  .toolbar {
+    margin-bottom: 1rem;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.9rem;
+    width: 100%;
+  }
+
+  .filters label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .filters input,
+  .filters select,
+  .filters button {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.68rem 0.75rem;
+    font-size: 0.95rem;
+    background: #fff;
+  }
+
+  .filters button {
+    background: var(--brand);
+    color: #fff;
+    cursor: pointer;
+    border: 0;
+    font-weight: 600;
+    margin-top: 1.55rem;
+  }
+
+  .summary-strip {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .metrics-grid,
+  .content-grid,
+  .behavior-grid {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    margin-bottom: 1rem;
+  }
+
+  .content-grid,
+  .behavior-grid {
+    grid-template-columns: repeat(12, 1fr);
+    margin-bottom: 1rem;
+  }
+
+  .span-4 { grid-column: span 4; }
+  .span-5 { grid-column: span 5; }
+  .span-7 { grid-column: span 7; }
+  .span-8 { grid-column: span 8; }
+  .span-12 { grid-column: span 12; }
+
+  .metric-label {
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.45rem;
+  }
+
+  .metric-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+
+  .metric-note {
+    margin-top: 0.35rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 320px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.8rem 0.55rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+  }
+
+  .empty-state {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .section-tag {
+    display: inline-flex;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: var(--violet);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  @media (max-width: 960px) {
+    .span-4,
+    .span-5,
+    .span-7,
+    .span-8,
+    .span-12 {
+      grid-column: span 12;
+    }
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<main class="dashboard">
+  <section class="header">
+    <div>
+      <h1>Analytics Dashboard</h1>
+      <p>Overview, item status, community performance, search behavior, and lightweight export for the CUHK Second-hand Marketplace SaaS.</p>
+    </div>
+    <a href="/items">← Back to items</a>
+  </section>
+
+  <section class="panel toolbar">
+    <form action="/analytics" method="get" class="filters">
+      <div>
+        <label for="analytics_start_date">Start Date</label>
+        <input id="analytics_start_date" type="date" name="start_date" value="<%= @selected_start_date&.strftime('%Y-%m-%d') %>">
+      </div>
+      <div>
+        <label for="analytics_end_date">End Date</label>
+        <input id="analytics_end_date" type="date" name="end_date" value="<%= @selected_end_date&.strftime('%Y-%m-%d') %>">
+      </div>
+      <div>
+        <label for="analytics_community">College / Hostel</label>
+        <select id="analytics_community" name="community">
+          <option value="">All colleges</option>
+          <% Array(@available_communities).each do |community| %>
+            <option value="<%= h(community) %>" <%= 'selected' if @selected_community == community %>><%= h(community) %></option>
+          <% end %>
+        </select>
+      </div>
+      <div>
+        <button type="submit">Apply Filters</button>
+      </div>
+    </form>
+    <a class="export-link" href="/analytics?<%= URI.encode_www_form({ start_date: @selected_start_date&.strftime('%Y-%m-%d'), end_date: @selected_end_date&.strftime('%Y-%m-%d'), community: @selected_community, export: 'csv' }.reject { |_, value| value.nil? || value == '' }) %>">Export CSV</a>
+  </section>
+
+  <section class="summary-strip">
+    <% Array(@filter_summary).each do |entry| %>
+      <span class="pill"><%= h(entry) %></span>
+    <% end %>
+  </section>
+
+  <section class="metrics-grid">
+    <article class="panel">
+      <div class="metric-label">Total Items</div>
+      <div class="metric-value"><%= @total_items %></div>
+      <div class="metric-note"><%= @status_overview['Available'] %> available / <%= @status_overview['Reserved'] %> reserved / <%= @status_overview['Sold'] %> sold</div>
+    </article>
+    <article class="panel">
+      <div class="metric-label">Total Users</div>
+      <div class="metric-value"><%= @total_users %></div>
+      <div class="metric-note">Unique buyers and sellers in the selected scope</div>
+    </article>
+    <article class="panel">
+      <div class="metric-label">New Items Today</div>
+      <div class="metric-value"><%= @new_items_today %></div>
+      <div class="metric-note">Created today for the selected college filter</div>
+    </article>
+    <article class="panel">
+      <div class="metric-label">Transactions Today</div>
+      <div class="metric-value"><%= @transactions_today %></div>
+      <div class="metric-note">Items marked sold today</div>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel span-4">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Item Status Analysis</h2>
+          <p class="section-subtitle">Pie chart of available, reserved, and sold items.</p>
+        </div>
+        <span class="section-tag">Status</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </article>
+
+    <article class="panel span-8">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Sales Ranking by Category</h2>
+          <p class="section-subtitle">Sold item count by category such as textbooks, furniture, and daily necessities.</p>
+        </div>
+        <span class="section-tag">Category</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="categorySalesChart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel span-7">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Community Analysis</h2>
+          <p class="section-subtitle">Compare listing count and transaction volume across colleges and hostels.</p>
+        </div>
+        <span class="section-tag">Community</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="communityComparisonChart"></canvas>
+      </div>
+    </article>
+
+    <article class="panel span-5">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Community Activity Ranking</h2>
+          <p class="section-subtitle">Combined score from listings, bids, and sold transactions.</p>
+        </div>
+        <span class="section-tag">Ranking</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="communityActivityChart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <section class="behavior-grid">
+    <article class="panel span-5">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Popular Search Keywords</h2>
+          <p class="section-subtitle">Most frequent item search terms recorded from the marketplace.</p>
+        </div>
+        <span class="section-tag">Search</span>
+      </div>
+      <% if @popular_searches.empty? %>
+        <p class="empty-state">No search data yet. Use the search box on the item page to start collecting keywords.</p>
+      <% else %>
+        <div class="chart-wrap">
+          <canvas id="searchBehaviorChart"></canvas>
+        </div>
+      <% end %>
+    </article>
+
+    <article class="panel span-7">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Buyer and Seller Activity</h2>
+          <p class="section-subtitle">Top buyers are ranked by bids placed, and top sellers by listings created.</p>
+        </div>
+        <span class="section-tag">Users</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Top Buyers</th>
+            <th>Bid Count</th>
+            <th>Top Sellers</th>
+            <th>Listing Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% max_rows = [@buyer_activity.length, @seller_activity.length, 1].max %>
+          <% max_rows.times do |index| %>
+            <% buyer = @buyer_activity[index] %>
+            <% seller = @seller_activity[index] %>
+            <tr>
+              <td><%= buyer ? h(buyer[0]) : '-' %></td>
+              <td><%= buyer ? buyer[1] : '-' %></td>
+              <td><%= seller ? h(seller[0]) : '-' %></td>
+              <td><%= seller ? seller[1] : '-' %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel span-12">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Community Activity Table</h2>
+          <p class="section-subtitle">Detailed ranking for the selected scope.</p>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>College / Hostel</th>
+            <th>Listings</th>
+            <th>Transactions</th>
+            <th>Bids</th>
+            <th>Activity Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if @community_activity.empty? %>
+            <tr>
+              <td colspan="5" class="empty-state">No community activity data is available for the current filters.</td>
+            </tr>
+          <% else %>
+            <% @community_activity.each do |entry| %>
+              <tr>
+                <td><%= h(entry[:name]) %></td>
+                <td><%= entry[:listings] %></td>
+                <td><%= entry[:transactions] %></td>
+                <td><%= entry[:bids] %></td>
+                <td><%= entry[:score] %></td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </article>
+  </section>
+</main>
+
+<script>
+  const statusChartData = <%= @status_chart.to_json %>;
+  const categorySalesData = <%= @category_sales_chart.to_json %>;
+  const communityComparisonData = <%= @community_comparison_chart.to_json %>;
+  const communityActivityData = <%= @community_activity_chart.to_json %>;
+  const searchBehaviorData = <%= @search_behavior_chart.to_json %>;
+
+  const legendOptions = {
+    labels: {
+      usePointStyle: true,
+      boxWidth: 10,
+      color: '#334155'
+    }
+  };
+
+  new Chart(document.getElementById('statusChart'), {
+    type: 'pie',
+    data: {
+      labels: statusChartData.labels,
+      datasets: [{
+        data: statusChartData.values,
+        backgroundColor: ['#059669', '#d97706', '#e11d48']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: legendOptions }
+    }
+  });
+
+  new Chart(document.getElementById('categorySalesChart'), {
+    type: 'bar',
+    data: {
+      labels: categorySalesData.labels,
+      datasets: [{
+        label: 'Sold items',
+        data: categorySalesData.values,
+        backgroundColor: '#1d4ed8'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('communityComparisonChart'), {
+    type: 'bar',
+    data: {
+      labels: communityComparisonData.labels,
+      datasets: [
+        {
+          label: 'Listings',
+          data: communityComparisonData.listings,
+          backgroundColor: '#1d4ed8'
+        },
+        {
+          label: 'Transactions',
+          data: communityComparisonData.transactions,
+          backgroundColor: '#059669'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: legendOptions },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('communityActivityChart'), {
+    type: 'bar',
+    data: {
+      labels: communityActivityData.labels,
+      datasets: [{
+        label: 'Activity score',
+        data: communityActivityData.scores,
+        backgroundColor: '#7c3aed'
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  if (searchBehaviorData.labels.length > 0) {
+    new Chart(document.getElementById('searchBehaviorChart'), {
+      type: 'bar',
+      data: {
+        labels: searchBehaviorData.labels,
+        datasets: [{
+          label: 'Search count',
+          data: searchBehaviorData.values,
+          backgroundColor: '#d97706'
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { precision: 0 } }
+        }
+      }
+    });
+  }
+</script>
